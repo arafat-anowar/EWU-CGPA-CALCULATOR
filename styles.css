@@ -28,6 +28,19 @@ body {
 }
 button, input, select { font: inherit; }
 button, select { cursor: pointer; }
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5l3-3' fill='none' stroke='%23656f82' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px;
+}
+select option {
+  background: var(--surface);
+  color: var(--ink);
+}
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .topbar {
@@ -207,8 +220,8 @@ body.dark-theme .save-status { color: #c1cbe0; }
 body.dark-theme .save-status i { background: #91a8e4; box-shadow: 0 0 0 3px rgba(145, 168, 228, .14); }
 body.dark-theme .calculator-card, body.dark-theme .reference-card { border-color: #35405a; }
 body.dark-theme .term-card { background: #1a2233; }
-body.dark-theme .term-select-label select, body.dark-theme .term-year, body.dark-theme .course-row input, body.dark-theme .course-row select, body.dark-theme .reference-select select { background: #171f30; color: var(--ink); }
-body.dark-theme .retake-row input, body.dark-theme .retake-row select { background: #171f30; color: var(--ink); }
+body.dark-theme .term-select-label select, body.dark-theme .term-year, body.dark-theme .course-row input, body.dark-theme .course-row select, body.dark-theme .reference-select select { background-color: #171f30; color: var(--ink); }
+body.dark-theme .retake-row input, body.dark-theme .retake-row select { background-color: #171f30; color: var(--ink); }
 body.dark-theme .current-stat > label, body.dark-theme .term-results span,
 body.dark-theme .input-note, body.dark-theme .result-note, body.dark-theme .reference-detail,
 body.dark-theme .reference-select, body.dark-theme .retake-heading small { color: #b5bfd4; }
@@ -232,6 +245,29 @@ body.dark-theme .telemetry-card { border-color: #35405a; }
 body.dark-theme .telemetry-card span { color: #b5bfd4; }
 body.dark-theme .telemetry-foot .result-note { color: #b5bfd4; }
 body.dark-theme .reset-button { background: #25283a; border-color: #474458; color: #d6c5c6; }
+body.dark-theme select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5l3-3' fill='none' stroke='%23c1cbe0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.term-select-label select,
+.reference-select select,
+.course-row select,
+.retake-row select {
+  min-height: 34px;
+  padding-right: 28px;
+  background-position: right 8px center;
+}
+.term-select-label select:hover,
+.reference-select select:hover,
+.course-row select:hover,
+.retake-row select:hover {
+  border-color: #b2bdd2;
+}
+.term-select-label select:active,
+.reference-select select:active,
+.course-row select:active,
+.retake-row select:active {
+  border-color: #8f9fc2;
+}
 
 @media (max-width: 920px) {
   main { width: min(760px, calc(100% - 36px)); }
@@ -289,6 +325,39 @@ body.dark-theme .reset-button { background: #25283a; border-color: #474458; colo
   .add-term { align-self: flex-end; }
   .section-heading h2 { font-size: 16px; }
   .term-card { padding: 12px 9px 10px; }
+  .term-heading { align-items: flex-start; }
+  .term-title {
+    display: grid;
+    grid-template-columns: 38px minmax(98px, 1fr) 68px;
+    gap: 7px;
+    flex: 1;
+  }
+  .term-index { height: 38px; display: grid; place-items: center; }
+  .term-select-label select,
+  .term-year {
+    height: 38px;
+    font-size: 12px;
+  }
+  .scheme-badge {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .remove-term { flex: 0 0 32px; width: 32px; height: 38px; }
+  .course-row select,
+  .retake-row select {
+    height: 38px;
+    min-height: 38px;
+    font-size: 12px;
+  }
+  .reference-select {
+    gap: 8px;
+    font-size: 10px;
+  }
+  .reference-select select {
+    height: 42px;
+    padding-left: 12px;
+    font-size: 12px;
+  }
   .term-results { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .term-cumulative { padding-left: 0; border-left: 0; }
   .telemetry-panel { padding: 12px; }
