@@ -37,10 +37,6 @@ const scaleReference = document.querySelector("#scale-reference");
 const scaleList = document.querySelector("#scale-list");
 const priorCgpaInput = document.querySelector("#prior-cgpa");
 const priorCreditsInput = document.querySelector("#prior-credits");
-const priorEarnedCreditsInput = document.querySelector("#prior-earned-credits");
-const minimumCreditsInput = document.querySelector("#minimum-credits");
-const creditProgress = document.querySelector(".credit-progress");
-const creditProgressNote = document.querySelector("#credit-progress-note");
 const saveStatus = document.querySelector("#save-status");
 const themeToggle = document.querySelector("#theme-toggle");
 const storageKey = "ewu-grade-companion:v1";
@@ -207,10 +203,10 @@ function setSaveStatus(message, failed = false) {
 }
 
 function isSavedState(value) {
-  return value !== null && typeof value === "object" && [1, 2, 3, 4, 5].includes(value.version) &&
+  return value !== null && typeof value === "object" && [1, 2, 3, 4, 5, 6].includes(value.version) &&
     typeof value.priorCgpa === "string" && typeof value.priorCredits === "string" &&
-    typeof value.minimumCredits === "string" &&
-    (value.version < 5 || typeof value.priorEarnedCredits === "string") &&
+    (value.version === 6 || typeof value.minimumCredits === "string") &&
+    (value.version !== 5 || typeof value.priorEarnedCredits === "string") &&
     ["current", "legacy", "spring2027"].includes(value.scaleReference) &&
     (value.theme === "light" || value.theme === "dark") &&
     Array.isArray(value.terms) &&
@@ -233,11 +229,9 @@ function isSavedState(value) {
 
 function getSavedState() {
   return {
-    version: 5,
+    version: 6,
     priorCgpa: priorCgpaInput.value,
     priorCredits: priorCreditsInput.value,
-    priorEarnedCredits: priorEarnedCreditsInput.value,
-    minimumCredits: minimumCreditsInput.value,
     scaleReference: scaleReference.value,
     theme: document.body.classList.contains("dark-theme") ? "dark" : "light",
     terms: [...termList.querySelectorAll(".term-card")].map((term) => ({
@@ -297,8 +291,6 @@ function restoreState() {
   isRestoring = true;
   priorCgpaInput.value = state.priorCgpa;
   priorCreditsInput.value = state.priorCredits;
-  priorEarnedCreditsInput.value = state.priorEarnedCredits || "";
-  minimumCreditsInput.value = state.minimumCredits;
   scaleReference.value = state.scaleReference === "spring2027" ? "legacy" : state.scaleReference;
   document.body.classList.toggle("dark-theme", state.theme === "dark");
   themeToggle.setAttribute("aria-label", state.theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
@@ -322,20 +314,13 @@ function calculate() {
   const terms = [...termList.querySelectorAll(".term-card")];
   const priorCgpa = readNonnegative(priorCgpaInput, 4);
   const priorCredits = readNonnegative(priorCreditsInput, Number.POSITIVE_INFINITY);
-  const priorEarnedCredits = readNonnegative(priorEarnedCreditsInput, Number.POSITIVE_INFINITY);
   const priorCgpaEmpty = priorCgpaInput.value.trim() === "";
   const priorCreditsEmpty = priorCreditsInput.value.trim() === "";
-  const priorEarnedCreditsEmpty = priorEarnedCreditsInput.value.trim() === "";
   const hasPriorBaseline = !priorCgpaEmpty && !priorCreditsEmpty;
-  const priorBaselineTouched = !priorCgpaEmpty || !priorCreditsEmpty;
-  const hasPriorEarnedCredits = !priorEarnedCreditsEmpty;
-  const creditsEarnedKnown = priorEarnedCredits.valid &&
-    (!priorBaselineTouched || hasPriorEarnedCredits);
   const priorBaselineValid = (priorCgpaEmpty && priorCreditsEmpty) ||
     (hasPriorBaseline && priorCgpa.valid && priorCredits.valid);
   priorCgpaInput.classList.toggle("invalid-input", !priorBaselineValid || (!priorCgpaEmpty && !priorCgpa.valid));
   priorCreditsInput.classList.toggle("invalid-input", !priorBaselineValid || (!priorCreditsEmpty && !priorCredits.valid));
-  priorEarnedCreditsInput.classList.toggle("invalid-input", !priorEarnedCredits.valid);
 
   const results = terms.map((term) => {
     const scheme = termScheme(term);
@@ -467,9 +452,7 @@ function calculate() {
   const baselineCredits = priorBaselineValid && hasPriorBaseline ? priorCredits.value : 0;
   let cumulativePoints = baselineCredits * (priorBaselineValid ? priorCgpa.value : 0);
   let cumulativeGpacr = baselineCredits;
-  let cumulativeEarned = hasPriorEarnedCredits && priorEarnedCredits.valid
-    ? priorEarnedCredits.value
-    : 0;
+  let cumulativeEarned = 0;
   const previousAttempts = new Map();
   const unnamedAttempts = [];
   let hasUnmatchedRetake = false;
@@ -542,48 +525,20 @@ function calculate() {
   const overallCgpa = cumulativeGpacr > 0 ? cumulativePoints / cumulativeGpacr : 0;
   document.querySelector("#latest-gpa").textContent = latest ? latest.termGpa.toFixed(2) : "N/A";
   const hasCgpaResult = latest || (hasPriorBaseline && priorBaselineValid);
-  const hasCreditsResult = latest || (hasPriorBaseline && priorBaselineValid) || hasPriorEarnedCredits;
   document.querySelector("#overall-cgpa").textContent = hasCgpaResult && !hasUnmatchedRetake ? overallCgpa.toFixed(2) : "N/A";
   document.querySelector("#summary-credits").textContent =
-    hasCreditsResult && creditsEarnedKnown ? cumulativeEarned.toFixed(2) : "N/A";
-  document.querySelector("#overall-points").textContent = cumulativePoints.toFixed(2);
-  document.querySelector("#overall-gpacr").textContent = cumulativeGpacr.toFixed(2);
-
-  const minimumInput = document.querySelector("#minimum-credits");
-  const minimum = readNonnegative(minimumInput, Number.POSITIVE_INFINITY);
-  minimumInput.classList.toggle("invalid-input", !minimum.valid);
-  const progress = minimum.valid && creditsEarnedKnown
-    ? minimum.value > 0 ? Math.min(100, (cumulativeEarned / minimum.value) * 100) : 100
-    : 0;
-  document.querySelector("#credit-meter").style.width = `${progress}%`;
-  creditProgressNote.textContent = !minimum.valid
-    ? "Enter a valid minimum credit requirement."
-    : !priorEarnedCredits.valid
-      ? "Enter a valid previous earned-credit total."
-      : !creditsEarnedKnown
-        ? "Enter credits earned before this semester for accurate progress."
-        : minimum.value === 0
-          ? "No minimum credits required."
-          : `${cumulativeEarned.toFixed(2)} / ${minimum.value.toFixed(2)} credits earned`;
-  if (minimum.valid && creditsEarnedKnown) {
-    creditProgress.setAttribute("aria-valuenow", progress.toFixed(2));
-  } else {
-    creditProgress.removeAttribute("aria-valuenow");
-  }
-  creditProgress.setAttribute("aria-valuetext", creditProgressNote.textContent);
+    latest ? cumulativeEarned.toFixed(2) : "N/A";
 
   const hasInvalidRows = results.some((result) => result.invalid);
-  const hasInvalid = hasInvalidRows || !minimum.valid || !priorBaselineValid || !priorEarnedCredits.valid;
+  const hasInvalid = hasInvalidRows || !priorBaselineValid;
   let resultNote;
   if (hasInvalid) {
     if (hasUnmatchedRetake && !hasPriorBaseline) {
       resultNote = "A retake of a passing grade needs your prior CGPA and credits, or the earlier attempt in a previous semester.";
     } else if (hasInvalidRows) {
       resultNote = "Fix the highlighted course or retake rows. Enter a valid grade and credit.";
-    } else if (!priorBaselineValid) {
-      resultNote = "Enter both prior CGPA (0–4) and credits.";
     } else {
-      resultNote = "Enter a valid minimum credit requirement.";
+      resultNote = "Enter both prior CGPA (0–4) and credits.";
     }
   } else if (latest) {
     const hasRetakes = completedTerms.some((result) => result.retakes.length > 0);
@@ -644,19 +599,11 @@ document.querySelector("#add-term").addEventListener("click", () => {
   addTerm(2026, "Fall");
   saveState();
 });
-minimumCreditsInput.addEventListener("input", () => {
-  calculate();
-  saveState();
-});
 priorCgpaInput.addEventListener("input", () => {
   calculate();
   saveState();
 });
 priorCreditsInput.addEventListener("input", () => {
-  calculate();
-  saveState();
-});
-priorEarnedCreditsInput.addEventListener("input", () => {
   calculate();
   saveState();
 });
@@ -673,8 +620,6 @@ document.querySelector("#reset").addEventListener("click", () => {
   termList.replaceChildren();
   priorCgpaInput.value = "";
   priorCreditsInput.value = "";
-  priorEarnedCreditsInput.value = "";
-  minimumCreditsInput.value = "140";
   addTerm(2026, "Fall");
   try {
     window.localStorage.removeItem(storageKey);
