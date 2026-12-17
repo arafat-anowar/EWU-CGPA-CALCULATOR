@@ -112,6 +112,10 @@ select option {
   transform-origin: top;
   transition: opacity .12s ease, transform .12s ease, visibility .12s;
 }
+.custom-select-menu.opens-above {
+  transform: translateY(4px) scale(.98);
+  transform-origin: bottom;
+}
 .custom-select-menu.open {
   opacity: 1;
   visibility: visible;

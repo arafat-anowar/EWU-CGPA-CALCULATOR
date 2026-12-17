@@ -118,17 +118,24 @@ function positionCustomSelect(custom) {
   const viewportPadding = 8;
   const width = Math.min(Math.max(rect.width, 140), window.innerWidth - viewportPadding * 2);
   menu.style.width = `${width}px`;
-  menu.style.maxHeight = `${Math.max(160, Math.min(280, window.innerHeight * .48))}px`;
-  const menuHeight = menu.scrollHeight || 220;
+  const maxMenuHeight = Math.min(280, window.innerHeight * .48);
+  menu.style.maxHeight = `${maxMenuHeight}px`;
+  const naturalHeight = menu.scrollHeight || 220;
+  const visibleHeight = Math.min(naturalHeight, maxMenuHeight) + 2;
+  const spaceBelow = window.innerHeight - rect.bottom - viewportPadding;
+  const spaceAbove = rect.top - viewportPadding;
+  const opensAbove = visibleHeight > spaceBelow && spaceAbove > spaceBelow;
+  const availableSpace = opensAbove ? spaceAbove : spaceBelow;
+  const constrainedHeight = Math.max(80, Math.min(maxMenuHeight, availableSpace - 8));
+  menu.style.maxHeight = `${constrainedHeight}px`;
+  const menuHeight = Math.min(naturalHeight, constrainedHeight) + 2;
   let left = rect.left;
   if (left + width > window.innerWidth - viewportPadding) left = window.innerWidth - viewportPadding - width;
   if (left < viewportPadding) left = viewportPadding;
-  let top = rect.bottom + 6;
-  if (top + menuHeight > window.innerHeight - viewportPadding) {
-    top = Math.max(viewportPadding, rect.top - menuHeight - 6);
-  }
+  const top = opensAbove ? rect.top - menuHeight - 6 : rect.bottom + 6;
   menu.style.left = `${left}px`;
   menu.style.top = `${top}px`;
+  menu.classList.toggle("opens-above", opensAbove);
 }
 
 function enhanceCustomSelect(select) {
