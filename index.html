@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#24356f" />
+    <meta name="description" content="Calculate semester GPA, cumulative CGPA, GPACR, and earned credits using EWU grade-sheet rules." />
+    <title>EWU Grade Companion</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="EWU CGPA Calculator home">
+        <img class="brand-logo" src="assets/ewu-logo.png" alt="East West University logo" />
+        <span class="brand-copy"><strong>EWU Grade Companion</strong><small>East West University · Student tool</small></span>
+      </a>
+      <div class="top-actions">
+        <span id="save-status" class="save-status" role="status"><i></i><span>Saved on this device</span></span>
+        <button id="theme-toggle" class="icon-button" type="button" aria-label="Switch to dark theme" title="Switch theme">◐</button>
+        <a class="portal-button" href="https://www.ewubd.edu/" target="_blank" rel="noreferrer">EWU website <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <main>
+      <div class="page-intro">
+        <span class="eyebrow"><span class="eyebrow-dot"></span> YOUR ACADEMIC DASHBOARD</span>
+        <h1>Semester results, <span>at a glance.</span></h1>
+        <p>Enter your previous CGPA and credits, then add course grades to calculate your updated CGPA. Your data stays in this browser.</p>
+      </div>
+
+      <section class="dashboard-layout" aria-label="EWU CGPA calculator">
+        <div class="calculator-card">
+          <section class="current-summary" aria-label="Current CGPA and credits">
+            <div class="panel-heading">
+              <span class="section-icon cyan-icon" aria-hidden="true">▣</span>
+              <h2>Previous results</h2>
+            </div>
+            <div class="current-stats">
+              <div class="current-stat">
+                <label for="prior-cgpa">Current CGPA (Before this semester)</label>
+                <input id="prior-cgpa" type="number" min="0" max="4" step="0.01" placeholder="e.g., 3.50" />
+                <small>CGPA through the previous semester</small>
+              </div>
+              <div class="current-stat">
+                <label for="prior-credits">Total Credits Completed</label>
+                <input id="prior-credits" type="number" min="0" step="0.5" placeholder="e.g., 60" />
+                <small>Credits included in your CGPA</small>
+              </div>
+              <div class="current-stat">
+                <label for="prior-earned-credits">Credits Earned Before This Semester</label>
+                <input id="prior-earned-credits" type="number" min="0" step="0.5" placeholder="e.g., 57" />
+                <small>Passed credits through the previous semester</small>
+              </div>
+              <div class="current-stat credit-stat">
+                <span>Minimum Credits Required</span>
+                <input id="minimum-credits" type="number" min="0" step="0.5" value="140" aria-label="Minimum credits required" />
+                <div class="credit-progress" role="progressbar" aria-label="Graduation credits earned" aria-valuemin="0" aria-valuemax="100">
+                  <span id="credit-meter"></span>
+                </div>
+                <small id="credit-progress-note" aria-live="polite"></small>
+              </div>
+            </div>
+            <div class="summary-denominator"><span>Σ GP</span><strong id="overall-points">0.00</strong><span>Σ GPACR</span><strong id="overall-gpacr">0.00</strong></div>
+          </section>
+
+          <section class="courses-section" aria-label="Semester courses">
+            <div class="section-heading">
+              <div>
+                <div class="section-label"><span class="section-icon purple-icon" aria-hidden="true">▣</span> NEW SEMESTER COURSES</div>
+                <h2>Add semesters and courses</h2>
+              </div>
+              <button id="add-term" class="add-term" type="button"><span aria-hidden="true">＋</span> Semester</button>
+            </div>
+            <div id="term-list" class="term-list"></div>
+            <p class="input-note">GPACR is calculated automatically: credits count for letter grades A–F, including F; S, U, P, R, I, and W count as 0. If you enter a CGPA baseline, do not add those earlier semesters again.</p>
+          </section>
+
+          <section class="telemetry-panel" aria-live="polite">
+            <div class="telemetry-heading"><span>Your semester snapshot</span><i></i></div>
+            <div class="telemetry-cards">
+              <div class="telemetry-card"><span>Latest Semester GPA</span><strong id="latest-gpa">N/A</strong></div>
+              <div class="telemetry-card"><span>Final CGPA</span><strong id="overall-cgpa">N/A</strong></div>
+              <div class="telemetry-card"><span>Credits Earned</span><strong id="summary-credits">N/A</strong></div>
+            </div>
+            <div class="telemetry-foot">
+              <p id="result-note">Add semester and course details.</p>
+              <button id="reset" class="reset-button" type="button">Clear data <span aria-hidden="true">↺</span></button>
+            </div>
+          </section>
+        </div>
+
+        <aside id="grading-scale" class="reference-card">
+          <div class="panel-heading">
+            <span class="section-icon cyan-icon" aria-hidden="true">▣</span>
+            <h2>East West University (EWU) Grading System</h2>
+          </div>
+          <label class="reference-select">
+            <span>GRADING PERIOD</span>
+            <select id="scale-reference" aria-label="Grading period">
+              <option value="current">Fall 2023 to Fall 2026</option>
+              <option value="legacy">Up to Summer 2023 and from Spring 2027</option>
+            </select>
+          </label>
+          <div class="grade-table-head"><span>SCORE RANGE</span><span>LETTER</span><span>POINTS</span></div>
+          <div id="scale-list" class="reference-scale"></div>
+          <p class="reference-detail">GPACR is calculated from course credits: credits count for letter grades A–F, including F; S, U, P, R, I, and W count as 0. F has 0 grade points but remains in the denominator. Special grades have no numeric score range.</p>
+          <div class="formula-card">
+            <span>CGPA FORMULA</span>
+            <strong>Σ GP ÷ Σ GPACR</strong>
+          </div>
+          <a class="rules-link" href="https://www.ewubd.edu/" target="_blank" rel="noreferrer">EWU website and academic rules <span aria-hidden="true">↗</span></a>
+        </aside>
+      </section>
+      <footer>EWU CGPA Calculator · unofficial student tool · Refer to your official grade sheet for final results.</footer>
+    </main>
+  </body>
+</html>
