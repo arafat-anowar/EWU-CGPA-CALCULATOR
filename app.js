@@ -61,6 +61,7 @@ function syncTermGradeOptions(term) {
     select.innerHTML = select.classList.contains("retake-grade-input")
       ? retakeGradeOptions(scheme, availableGrade)
       : gradeOptions(scheme, availableGrade);
+    syncCustomSelect(select);
   });
 }
 
@@ -68,6 +69,111 @@ function gradeOptions(scheme, selectedGrade = "") {
   return `<option value="">Grade</option>${gradingSchemes[scheme]
     .map(([grade]) => `<option value="${grade}"${grade === selectedGrade ? " selected" : ""}>${grade}</option>`)
     .join("")}`;
+}
+
+function getCustomMenu(custom) {
+  return custom && (custom.customMenu || custom.querySelector(".custom-select-menu"));
+}
+
+function syncCustomSelect(select) {
+  if (!select.classList.contains("custom-select-native")) return;
+  const custom = select.closest(".custom-select");
+  if (!custom) return;
+  const menu = getCustomMenu(custom);
+  const trigger = custom.querySelector(".custom-select-trigger");
+  const selected = select.options[select.selectedIndex];
+  trigger.textContent = selected ? selected.textContent : (select.getAttribute("aria-label") || "Select");
+  menu.replaceChildren(...[...select.options].map((option) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `custom-select-option${option.value === select.value ? " selected" : ""}`;
+    button.dataset.value = option.value;
+    button.textContent = option.textContent;
+    button.setAttribute("role", "option");
+    button.setAttribute("aria-selected", option.value === select.value ? "true" : "false");
+    button.addEventListener("click", () => {
+      select.value = option.value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      syncCustomSelect(select);
+      closeCustomSelect(custom);
+    });
+    return button;
+  }));
+}
+
+function closeCustomSelect(custom) {
+  if (!custom) return;
+  custom.classList.remove("open");
+  const menu = getCustomMenu(custom);
+  if (!menu) return;
+  menu.classList.remove("open");
+  custom.querySelector(".custom-select-trigger").setAttribute("aria-expanded", "false");
+}
+
+function positionCustomSelect(custom) {
+  const trigger = custom.querySelector(".custom-select-trigger");
+  const menu = getCustomMenu(custom);
+  if (!menu) return;
+  const rect = trigger.getBoundingClientRect();
+  const viewportPadding = 8;
+  const width = Math.min(Math.max(rect.width, 140), window.innerWidth - viewportPadding * 2);
+  menu.style.width = `${width}px`;
+  menu.style.maxHeight = `${Math.max(160, Math.min(280, window.innerHeight * .48))}px`;
+  const menuHeight = menu.scrollHeight || 220;
+  let left = rect.left;
+  if (left + width > window.innerWidth - viewportPadding) left = window.innerWidth - viewportPadding - width;
+  if (left < viewportPadding) left = viewportPadding;
+  let top = rect.bottom + 6;
+  if (top + menuHeight > window.innerHeight - viewportPadding) {
+    top = Math.max(viewportPadding, rect.top - menuHeight - 6);
+  }
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+}
+
+function enhanceCustomSelect(select) {
+  if (!select || select.classList.contains("custom-select-native")) return;
+  select.classList.add("custom-select-native");
+  const custom = document.createElement("div");
+  custom.className = "custom-select";
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "custom-select-trigger";
+  trigger.setAttribute("aria-haspopup", "listbox");
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.setAttribute("aria-label", select.getAttribute("aria-label") || "Select option");
+  const menu = document.createElement("div");
+  menu.className = "custom-select-menu";
+  menu.setAttribute("role", "listbox");
+  select.parentNode.insertBefore(custom, select);
+  custom.append(select, trigger);
+  document.body.append(menu);
+  custom.customMenu = menu;
+
+  trigger.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const willOpen = !custom.classList.contains("open");
+    document.querySelectorAll(".custom-select.open").forEach((openCustom) => {
+      if (openCustom !== custom) closeCustomSelect(openCustom);
+    });
+    if (willOpen) {
+      syncCustomSelect(select);
+      custom.classList.add("open");
+      menu.classList.add("open");
+      trigger.setAttribute("aria-expanded", "true");
+      positionCustomSelect(custom);
+    } else {
+      closeCustomSelect(custom);
+    }
+  });
+  trigger.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      trigger.click();
+    }
+  });
+  select.addEventListener("change", () => syncCustomSelect(select));
+  syncCustomSelect(select);
 }
 
 function retakeGradeOptions(scheme, selectedGrade = "") {
@@ -90,6 +196,7 @@ function createCourseRow(scheme) {
     <span class="grade-points">—</span>
     <button class="remove-course" type="button" aria-label="Remove course">${deleteIconMarkup}</button>
   `;
+  enhanceCustomSelect(row.querySelector(".grade-input"));
   return row;
 }
 
@@ -108,6 +215,8 @@ function createRetakeRow(scheme, retake = {}) {
   row.querySelector(".previous-grade").value = retake.previousGrade || "";
   row.querySelector(".new-grade").value = retake.newGrade || "";
   row.querySelector(".retake-credit").value = retake.credit || "";
+  enhanceCustomSelect(row.querySelector(".previous-grade"));
+  enhanceCustomSelect(row.querySelector(".new-grade"));
   return row;
 }
 
@@ -163,6 +272,7 @@ function addTerm(year = 2026, season = "Fall", courses = [{}], retakes = []) {
   `;
   term.querySelector(".term-season").value = season;
   term.querySelector(".term-year").value = String(year);
+  enhanceCustomSelect(term.querySelector(".term-season"));
   const scheme = termScheme(term);
   courses.forEach((course) => {
     const row = createCourseRow(scheme);
@@ -629,7 +739,19 @@ document.querySelector("#reset").addEventListener("click", () => {
   }
 });
 
+enhanceCustomSelect(scaleReference);
 renderScale();
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".custom-select")) {
+    document.querySelectorAll(".custom-select.open").forEach(closeCustomSelect);
+  }
+});
+window.addEventListener("resize", () => {
+  document.querySelectorAll(".custom-select.open").forEach(positionCustomSelect);
+});
+window.addEventListener("scroll", () => {
+  document.querySelectorAll(".custom-select.open").forEach(positionCustomSelect);
+}, true);
 if (!restoreState()) {
   addTerm(2026, "Fall");
   if (!saveStatus.classList.contains("save-error")) setSaveStatus("Auto-save on this device");
